@@ -18,9 +18,7 @@ namespace GOAP.GAME
         [SerializeField, Min(0.1f)] private float serviceSeconds = 0.8f;
 
         private readonly List<HotelAgent> guests = new();
-        private readonly List<HotelAgent> waiting = new();
-        private readonly List<HotelAgent> checkingOut = new();
-        private readonly Dictionary<HotelRoom, HotelAgent> cleaningAssignments = new();
+        private bool started;
 
         public Transform Entrance => entrance;
         public Transform CheckOutPoint => checkOutPoint;
@@ -31,18 +29,27 @@ namespace GOAP.GAME
         public int CompletedStays { get; private set; }
         public int RoomsAvailable => CountRooms(HotelRoom.Condition.Available);
         public int RoomsDirty => CountRooms(HotelRoom.Condition.Dirty);
-        public int GuestsWaiting => waiting.Count;
+        public HotelReception Reception { get; private set; }
+        public HotelHousekeeping Housekeeping { get; private set; }
 
         private void Awake()
         {
+            Reception = new HotelReception(rooms, frontDesk, receptionQueue);
+            Housekeeping = new HotelHousekeeping(rooms);
+
             foreach (HotelRoom room in rooms)
                 if (room != null) room.SetCondition(HotelRoom.Condition.Available);
         }
 
-        private IEnumerator Start()
+        public void Begin()
         {
-            if (guestPrefab == null || entrance == null) yield break;
+            if (started || !isActiveAndEnabled || guestPrefab == null || entrance == null) return;
+            started = true;
+            StartCoroutine(SpawnGuests());
+        }
 
+        private IEnumerator SpawnGuests()
+        {
             for (int index = 0; index < guestCount; index++)
             {
                 Vector3 position = entrance.position;
@@ -55,91 +62,11 @@ namespace GOAP.GAME
             }
         }
 
-        public Transform QueuePoint(HotelAgent guest)
-        {
-            if (receptionQueue.Length == 0) return frontDesk;
-            int index = waiting.IndexOf(guest);
-            if (index < 0) index = waiting.Count;
-            return receptionQueue[Mathf.Min(index, receptionQueue.Length - 1)];
-        }
-
-        public void RequestBooking(HotelAgent guest)
-        {
-            if (!waiting.Contains(guest)) waiting.Add(guest);
-        }
-
-        public void RequestCheckout(HotelAgent guest)
-        {
-            if (!checkingOut.Contains(guest)) checkingOut.Add(guest);
-        }
-
-        public bool HasCheckout => checkingOut.Count > 0;
-
-        public bool AcceptBooking()
-        {
-            HotelRoom room = FindRoom(HotelRoom.Condition.Available);
-            if (room == null || waiting.Count == 0) return false;
-
-            HotelAgent guest = waiting[0];
-            waiting.RemoveAt(0);
-            room.SetCondition(HotelRoom.Condition.Occupied);
-            guest.AssignedRoom = room;
-            return true;
-        }
-
-        public bool AcceptCheckout()
-        {
-            if (checkingOut.Count == 0) return false;
-
-            HotelAgent guest = checkingOut[0];
-            checkingOut.RemoveAt(0);
-            guest.AssignedRoom.SetCondition(HotelRoom.Condition.Dirty);
-            guest.AssignedRoom = null;
-            guest.HasCheckedOut = true;
-            return true;
-        }
-
         public void GuestLeft(HotelAgent guest)
         {
             guests.Remove(guest);
             CompletedStays++;
             Destroy(guest.gameObject);
-        }
-
-        public HotelRoom ClaimDirtyRoom(HotelAgent housekeeper)
-        {
-            foreach (HotelRoom room in rooms)
-            {
-                if (room == null || room.State != HotelRoom.Condition.Dirty) continue;
-                if (!cleaningAssignments.TryAdd(room, housekeeper)) continue;
-                return room;
-            }
-            return null;
-        }
-
-        public void ReleaseCleaningRoom(HotelRoom room, HotelAgent housekeeper)
-        {
-            if (room != null && cleaningAssignments.TryGetValue(room, out HotelAgent assigned) &&
-                assigned == housekeeper)
-                cleaningAssignments.Remove(room);
-        }
-
-        public bool CompleteCleaning(HotelRoom room, HotelAgent housekeeper)
-        {
-            if (room == null || room.State != HotelRoom.Condition.Dirty ||
-                !cleaningAssignments.TryGetValue(room, out HotelAgent assigned) || assigned != housekeeper)
-                return false;
-
-            room.SetCondition(HotelRoom.Condition.Available);
-            cleaningAssignments.Remove(room);
-            return true;
-        }
-
-        private HotelRoom FindRoom(HotelRoom.Condition state)
-        {
-            foreach (HotelRoom room in rooms)
-                if (room != null && room.State == state) return room;
-            return null;
         }
 
         private int CountRooms(HotelRoom.Condition state)

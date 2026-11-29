@@ -96,10 +96,10 @@ namespace GOAP.GAME
         private void ConfigureGuest()
         {
             AddAction("Pedir quarto", Array.Empty<string>(), BookingRequested,
-                () => hotel.QueuePoint(this), () => handlingSeconds, () =>
+                () => hotel.Reception.QueuePoint(this), () => handlingSeconds, () =>
                 {
                     bookingRequested = true;
-                    hotel.RequestBooking(this);
+                    hotel.Reception.RequestBooking(this);
                     return true;
                 });
             AddAction("Ir ao quarto", new[] { RoomAssigned }, AtRoom,
@@ -110,7 +110,7 @@ namespace GOAP.GAME
                 () => hotel.CheckOutPoint, () => handlingSeconds, () =>
                 {
                     checkoutRequested = true;
-                    hotel.RequestCheckout(this);
+                    hotel.Reception.RequestCheckout(this);
                     return true;
                 });
             AddAction("Sair do hotel", new[] { CheckedOut }, Gone,
@@ -124,9 +124,9 @@ namespace GOAP.GAME
         private void ConfigureReception()
         {
             AddAction("Entregar quarto", new[] { BookingWaiting, RoomAvailable }, BookingServed,
-                () => hotel.FrontDesk, () => hotel.ServiceSeconds, hotel.AcceptBooking);
+                () => hotel.FrontDesk, () => hotel.ServiceSeconds, hotel.Reception.AcceptBooking);
             AddAction("Registrar checkout", new[] { CheckoutWaiting }, CheckoutServed,
-                () => hotel.FrontDesk, () => hotel.ServiceSeconds, hotel.AcceptCheckout);
+                () => hotel.FrontDesk, () => hotel.ServiceSeconds, hotel.Reception.AcceptCheckout);
         }
 
         private void ConfigureCleaning()
@@ -147,7 +147,7 @@ namespace GOAP.GAME
 
         private bool FinishCleaning()
         {
-            if (!hotel.CompleteCleaning(cleaningRoom, this)) return false;
+            if (!hotel.Housekeeping.CompleteCleaning(cleaningRoom, this)) return false;
 
             roomsSinceRest++;
             ClearCleaningAssignment();
@@ -157,7 +157,7 @@ namespace GOAP.GAME
         private void ClearCleaningAssignment()
         {
             if (cleaningRoom != null && hotel != null)
-                hotel.ReleaseCleaningRoom(cleaningRoom, this);
+                hotel.Housekeeping.ReleaseCleaningRoom(cleaningRoom, this);
             cleaningRoom = null;
             hasSupplies = false;
             atDirtyRoom = false;
@@ -219,11 +219,11 @@ namespace GOAP.GAME
             switch (job)
             {
                 case Job.Receptionist:
-                    if (hotel.HasCheckout) facts.Add(CheckoutWaiting, 1);
-                    if (hotel.GuestsWaiting > 0) facts.Add(BookingWaiting, 1);
+                    if (hotel.Reception.HasCheckout) facts.Add(CheckoutWaiting, 1);
+                    if (hotel.Reception.GuestsWaiting > 0) facts.Add(BookingWaiting, 1);
                     if (hotel.RoomsAvailable > 0) facts.Add(RoomAvailable, 1);
-                    GoalLabel = hotel.HasCheckout ? "Finalizar saída" : "Atender reservas";
-                    goal = hotel.HasCheckout ? CheckoutServed : BookingServed;
+                    GoalLabel = hotel.Reception.HasCheckout ? "Finalizar saída" : "Atender reservas";
+                    goal = hotel.Reception.HasCheckout ? CheckoutServed : BookingServed;
                     break;
                 case Job.Housekeeper:
                     if (roomsSinceRest >= roomsBeforeRest)
@@ -235,7 +235,7 @@ namespace GOAP.GAME
                     }
 
                     if (cleaningRoom == null)
-                        cleaningRoom = hotel.ClaimDirtyRoom(this);
+                        cleaningRoom = hotel.Housekeeping.ClaimDirtyRoom(this);
                     if (cleaningRoom == null)
                     {
                         GoalLabel = "Aguardar limpeza";

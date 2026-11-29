@@ -45,7 +45,7 @@ namespace GOAP.GAME
             }
 
             summary.text = $"Hóspedes {hotel.GuestsInside}   |   Livres {hotel.RoomsAvailable}   |   " +
-                $"A limpar {hotel.RoomsDirty}   |   Na fila {hotel.GuestsWaiting}";
+                $"A limpar {hotel.RoomsDirty}   |   Na fila {hotel.Reception.GuestsWaiting}";
             agentPanel.SetActive(selected != null);
             if (selected == null) return;
             string next = selected.actionQueue == null ? "" :

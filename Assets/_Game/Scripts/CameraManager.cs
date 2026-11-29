@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace GOAP.GAME
 {
-    public class CameraManager : Singleton<GameManager>
+    public class CameraManager : Singleton<CameraManager>
     {
         protected override void Awake()
         {

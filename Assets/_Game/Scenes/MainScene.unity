@@ -21720,6 +21720,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: GOAP.GAME::GOAP.GAME.GameManager
   _shouldDestroyOnLoad: 1
+  hotel: {fileID: 426068695}
 --- !u!4 &1091365493
 Transform:
   m_ObjectHideFlags: 0
