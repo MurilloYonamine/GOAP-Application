@@ -270,7 +270,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 54ff9d282d161e84ab0a7348f02fa338, type: 3}
   m_Name: 
   m_EditorClassIdentifier: GOAP.GAME::GOAP.GAME.HotelRoomTv
-  videos: []
+  videos:
+  - {fileID: 32900000, guid: 0ba19569e0b756f43bcd5d28993ebd4b, type: 3}
+  - {fileID: 32900000, guid: 2e8cc03e44976ef439d31eedbad0c4a6, type: 3}
+  - {fileID: 32900000, guid: fe7b0a36e6a90c4478d6fa1bae912923, type: 3}
+  - {fileID: 32900000, guid: 51c8efbf3fe6c3f42b0e4c25ddccb114, type: 3}
+  - {fileID: 32900000, guid: 4b6dbcff445253c43ab8455c3d037fa8, type: 3}
   screen: {fileID: 4347460852614138464}
   roomVolume: 0.45
 --- !u!1 &2844957535405975444
