@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace GOAP.GAME
 {
-    // The reception owns the request queues and the room handoff.
+    // A recepção gerencia as filas, atribui quartos e registra o checkout.
     public sealed class HotelReception
     {
         private readonly HotelRoom[] rooms;

@@ -13,7 +13,7 @@ namespace GOAP.EDU
                 GoapWorld.Instance.GetWorldStates().GetStates(), true);
         }
 
-        // The hotel supplies its own facts while sharing the same planning algorithm.
+        // O hotel fornece seus próprios fatos e usa o mesmo algoritmo de planejamento.
         public Queue<GoapAction> ActionPlan(List<GoapAction> actions, Dictionary<string, int> goal,
             Dictionary<string, int> facts)
         {

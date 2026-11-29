@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace GOAP.GAME
 {
-    // A dirty room is assigned to one housekeeper until it is cleaned or released.
+    // Cada quarto sujo fica reservado para uma camareira até a limpeza ou a liberação da reserva.
     public sealed class HotelHousekeeping
     {
         private readonly HotelRoom[] rooms;

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace GOAP.GAME
 {
-    // Bridges the planner's symbolic action to a destination and a real hotel operation.
+    // Associa a ação do planejador a um destino e à operação executada no hotel.
     public sealed class HotelAction : GoapAction
     {
         public Func<Transform> Destination { get; set; }
