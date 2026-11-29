@@ -13,6 +13,8 @@ namespace GOAP.GAME
         [SerializeField] private Transform checkOutPoint;
         [SerializeField] private Transform frontDesk;
         [SerializeField] private Transform supplies;
+        [SerializeField] private bool continuousArrivals;
+        [Tooltip("Total de hóspedes no modo finito ou limite simultâneo no modo contínuo.")]
         [SerializeField, Min(1)] private int guestCount = 12;
         [SerializeField, Min(0.2f)] private float arrivalInterval = 1.2f;
         [SerializeField, Min(0.1f)] private float serviceSeconds = 0.8f;
@@ -50,14 +52,22 @@ namespace GOAP.GAME
 
         private IEnumerator SpawnGuests()
         {
-            for (int index = 0; index < guestCount; index++)
+            int index = 0;
+            while (continuousArrivals || index < guestCount)
             {
+                if (guests.Count >= guestCount)
+                {
+                    yield return new WaitForSeconds(arrivalInterval);
+                    continue;
+                }
+
                 Vector3 position = entrance.position;
                 position += entrance.right * ((index % 3) - 1) * 0.4f;
                 HotelAgent guest = Instantiate(guestPrefab, position, entrance.rotation, transform);
                 guest.name = $"Hóspede {index + 1:00}";
                 guest.Initialize(this);
                 guests.Add(guest);
+                index++;
                 yield return new WaitForSeconds(arrivalInterval);
             }
         }

@@ -9657,6 +9657,7 @@ MonoBehaviour:
   checkOutPoint: {fileID: 2115735152}
   frontDesk: {fileID: 83127783}
   supplies: {fileID: 1671361760}
+  continuousArrivals: 1
   guestCount: 12
   arrivalInterval: 1.2
   serviceSeconds: 0.8
