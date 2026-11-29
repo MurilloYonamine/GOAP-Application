@@ -2,7 +2,10 @@
     "name": "GOAP.GAME",
     "rootNamespace": "GOAP.GAME",
     "references": [
-        "Unity.TextMeshPro"
+        "Unity.TextMeshPro",
+        "UnityEngine.UI",
+        "Unity.InputSystem",
+        "GOAP.EDU"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

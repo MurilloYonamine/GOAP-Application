@@ -9,6 +9,20 @@ namespace GOAP.EDU
     {
         public Queue<GoapAction> ActionPlan(List<GoapAction> actions, Dictionary<string, int> goal, WorldStates worldStates)
         {
+            return ActionPlan(actions, goal, worldStates.GetStates(),
+                GoapWorld.Instance.GetWorldStates().GetStates(), true);
+        }
+
+        // The hotel supplies its own facts while sharing the same planning algorithm.
+        public Queue<GoapAction> ActionPlan(List<GoapAction> actions, Dictionary<string, int> goal,
+            Dictionary<string, int> facts)
+        {
+            return ActionPlan(actions, goal, facts, new Dictionary<string, int>(), false);
+        }
+
+        private Queue<GoapAction> ActionPlan(List<GoapAction> actions, Dictionary<string, int> goal,
+            Dictionary<string, int> personalFacts, Dictionary<string, int> worldFacts, bool log)
+        {
             // Implementação do algoritmo de planejamento (GOAP) para gerar uma sequência de ações
             // que levam ao objetivo especificado, considerando os estados do mundo.
             // Retorna uma fila de ações a serem executadas para alcançar o objetivo.
@@ -23,11 +37,11 @@ namespace GOAP.EDU
 
             List<GoapNode> leaves = new List<GoapNode>();
             // Cria o nó inicial com os estados do mundo e os estados do agente.
-            GoapNode start = new GoapNode(null, 0, GoapWorld.Instance.GetWorldStates().GetStates(), worldStates.GetStates(), null);
+            GoapNode start = new GoapNode(null, 0, worldFacts, personalFacts, null);
             bool success = BuildGraph(start, leaves, usableActions, goal);
             if (!success)
             {
-                Debug.Log("Não foi possível encontrar um plano para o objetivo.");
+                if (log) Debug.Log("Não foi possível encontrar um plano para o objetivo.");
                 return null;
             }
 
@@ -62,10 +76,10 @@ namespace GOAP.EDU
             Queue<GoapAction> queue = new Queue<GoapAction>(result.AsEnumerable().Reverse());
 
             // Debug para exibir a sequência de ações planejadas no console.
-            Debug.Log("Plano encontrado:");
+            if (log) Debug.Log("Plano encontrado:");
             foreach (GoapAction a in queue)
             {
-                Debug.Log("Fila - " + a.actionName);
+                if (log) Debug.Log("Fila - " + a.actionName);
             }
             return queue;
         }
