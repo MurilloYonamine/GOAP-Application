@@ -12,6 +12,10 @@ namespace GOAP.GAME
         [SerializeField, Min(0.1f)] private float cleaningSeconds = 3f;
         [SerializeField] private Renderer statusMarker;
 
+        public HotelRoomTv Tv { get; private set; }
+
+        private void Awake() => Tv = GetComponentInChildren<HotelRoomTv>();
+
         public Transform StayPoint => stayPoint;
         public Transform CleaningPoint => cleaningPoint;
         public float StaySeconds => staySeconds;

@@ -16,6 +16,7 @@ namespace GOAP.GAME
         [SerializeField] private TMP_Text agentDetails;
         [SerializeField] private GameObject pausePanel;
         [SerializeField] private Slider masterSlider;
+        [SerializeField] private Slider tvSlider;
         [SerializeField] private Button resumeButton;
         [SerializeField] private Button quitButton;
 
@@ -28,6 +29,13 @@ namespace GOAP.GAME
             masterSlider.SetValueWithoutNotify(PlayerPrefs.GetFloat("Hotel.MasterVolume", 1f));
             AudioListener.volume = masterSlider.value;
             masterSlider.onValueChanged.AddListener(SetMasterVolume);
+            float tvVolume = PlayerPrefs.GetFloat("Hotel.TvVolume", 1f);
+            HotelRoomTv.Volume = tvVolume;
+            if (tvSlider != null)
+            {
+                tvSlider.SetValueWithoutNotify(tvVolume);
+                tvSlider.onValueChanged.AddListener(SetTvVolume);
+            }
             resumeButton.onClick.AddListener(TogglePause);
             quitButton.onClick.AddListener(Quit);
         }
@@ -83,6 +91,12 @@ namespace GOAP.GAME
         {
             AudioListener.volume = volume;
             PlayerPrefs.SetFloat("Hotel.MasterVolume", volume);
+        }
+
+        private static void SetTvVolume(float volume)
+        {
+            HotelRoomTv.Volume = volume;
+            PlayerPrefs.SetFloat("Hotel.TvVolume", volume);
         }
 
         private static void Quit()

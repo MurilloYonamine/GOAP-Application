@@ -27,6 +27,7 @@ namespace GOAP.GAME
         private const string RoomAssigned = "roomAssigned";
         private const string AtRoom = "atRoom";
         private const string Stayed = "stayComplete";
+        private const string TvAvailable = "tvAvailable";
         private const string CheckoutRequested = "checkoutRequested";
         private const string CheckedOut = "checkedOut";
         private const string Gone = "leftHotel";
@@ -106,6 +107,13 @@ namespace GOAP.GAME
                 () => AssignedRoom.StayPoint, () => 0f, () => atRoom = true);
             AddAction("Descansar no quarto", new[] { AtRoom }, Stayed,
                 () => AssignedRoom.StayPoint, () => AssignedRoom.StaySeconds, () => stayed = true);
+            AddAction("Assistir TV", new[] { AtRoom, TvAvailable }, Stayed,
+                () => AssignedRoom.StayPoint, () => AssignedRoom.StaySeconds, () =>
+                {
+                    AssignedRoom.Tv.Stop();
+                    stayed = true;
+                    return true;
+                }, () => AssignedRoom.Tv.PlayRandom(), 0.8f);
             AddAction("Pedir checkout", new[] { Stayed }, CheckoutRequested,
                 () => hotel.CheckOutPoint, () => handlingSeconds, () =>
                 {
@@ -176,13 +184,15 @@ namespace GOAP.GAME
         }
 
         private void AddAction(string label, string[] conditions, string effect, Func<Transform> point,
-            Func<float> seconds, Func<bool> complete)
+            Func<float> seconds, Func<bool> complete, Action onArrival = null, float cost = 1f)
         {
             var action = gameObject.AddComponent<HotelAction>();
             action.actionName = label;
             action.Destination = point;
             action.Seconds = seconds;
             action.Complete = complete;
+            action.OnArrival = onArrival;
+            action.cost = cost;
             foreach (string condition in conditions) action.preconditionsDict.Add(condition, 1);
             action.effectsDict.Add(effect, 1);
             actions.Add(action);
@@ -248,7 +258,12 @@ namespace GOAP.GAME
                     goal = RoomClean;
                     break;
                 default:
-                    if (AssignedRoom != null) facts.Add(RoomAssigned, 1);
+                    if (AssignedRoom != null)
+                    {
+                        facts.Add(RoomAssigned, 1);
+                        if (AssignedRoom.Tv != null && AssignedRoom.Tv.HasVideo)
+                            facts.Add(TvAvailable, 1);
+                    }
                     if (atRoom) facts.Add(AtRoom, 1);
                     if (stayed) facts.Add(Stayed, 1);
                     if (HasCheckedOut) facts.Add(CheckedOut, 1);
@@ -292,7 +307,11 @@ namespace GOAP.GAME
             navigationDeadline = Time.time + 35f;
             running = action;
             currentAction = action;
-            if (arrived) navigation.ResetPath();
+            if (arrived)
+            {
+                navigation.ResetPath();
+                action.OnArrival?.Invoke();
+            }
         }
 
         private void TickAction()
@@ -308,6 +327,7 @@ namespace GOAP.GAME
                 if (!IsAtDestination()) return;
                 navigation.ResetPath();
                 arrived = true;
+                running.OnArrival?.Invoke();
             }
 
             remaining -= Time.deltaTime;

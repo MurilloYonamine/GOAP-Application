@@ -10,6 +10,7 @@ namespace GOAP.GAME
         public Func<Transform> Destination { get; set; }
         public Func<float> Seconds { get; set; }
         public Func<bool> Complete { get; set; }
+        public Action OnArrival { get; set; }
 
         public override bool PrePerform()
         {
