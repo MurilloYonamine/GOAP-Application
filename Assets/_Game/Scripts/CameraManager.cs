@@ -11,6 +11,8 @@ namespace GOAP.GAME
             public string label;
             public Transform target;
             [Min(0.5f)] public float orthographicSize = 5f;
+            [Tooltip("Rotação horizontal em relação à visão geral.")]
+            [Range(-180f, 180f)] public float yawOffset;
         }
 
         [SerializeField] private Camera viewCamera;
@@ -18,9 +20,12 @@ namespace GOAP.GAME
         [SerializeField] private FocusView[] views = Array.Empty<FocusView>();
 
         private Vector3 overviewPosition;
+        private Quaternion overviewRotation;
         private float overviewSize;
         private Vector3 positionVelocity;
         private float sizeVelocity;
+        private float currentYawOffset;
+        private float yawVelocity;
 
         public int ViewCount => views.Length;
         public int SelectedIndex { get; private set; }
@@ -36,6 +41,7 @@ namespace GOAP.GAME
             }
 
             overviewPosition = viewCamera.transform.position;
+            overviewRotation = viewCamera.transform.rotation;
             overviewSize = viewCamera.orthographicSize;
         }
 
@@ -60,20 +66,25 @@ namespace GOAP.GAME
             if (Time.deltaTime <= 0f) return;
             Vector3 destination = overviewPosition;
             float size = overviewSize;
-            if (FocusedTarget != null)
+            FocusView focus = FocusedTarget != null ? views[SelectedIndex - 1] : null;
+            float targetYaw = focus != null ? focus.yawOffset : 0f;
+            currentYawOffset = Mathf.SmoothDampAngle(currentYawOffset, targetYaw, ref yawVelocity, transitionTime);
+            Quaternion rotation = Quaternion.AngleAxis(currentYawOffset, Vector3.up) * overviewRotation;
+            if (focus != null)
             {
-                // O deslocamento mantém o ângulo diagonal e centraliza o novo alvo.
-                Vector3 forward = viewCamera.transform.forward;
+                // A rotação horizontal conserva a inclinação original da câmera.
+                Vector3 forward = rotation * Vector3.forward;
                 float distance = Mathf.Abs(forward.y) > 0.01f
                     ? (FocusedTarget.position.y - overviewPosition.y) / forward.y
                     : Vector3.Distance(overviewPosition, FocusedTarget.position);
                 destination = FocusedTarget.position - forward * distance;
-                size = views[SelectedIndex - 1].orthographicSize;
+                size = focus.orthographicSize;
             }
 
             Transform cameraTransform = viewCamera.transform;
-            cameraTransform.position = Vector3.SmoothDamp(cameraTransform.position, destination,
+            Vector3 position = Vector3.SmoothDamp(cameraTransform.position, destination,
                 ref positionVelocity, transitionTime);
+            cameraTransform.SetPositionAndRotation(position, rotation);
             viewCamera.orthographicSize = Mathf.SmoothDamp(viewCamera.orthographicSize, size,
                 ref sizeVelocity, transitionTime);
         }

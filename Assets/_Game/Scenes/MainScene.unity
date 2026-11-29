@@ -37506,18 +37506,23 @@ MonoBehaviour:
   - label: Quarto 6
     target: {fileID: 15985436}
     orthographicSize: 5.3
+    yawOffset: 180
   - label: Quarto 7
     target: {fileID: 999386921}
     orthographicSize: 5.3
+    yawOffset: 180
   - label: Quarto 8
     target: {fileID: 314772137}
     orthographicSize: 5.3
+    yawOffset: 180
   - label: Quarto 9
     target: {fileID: 1560834666}
     orthographicSize: 5.3
+    yawOffset: 180
   - label: Quarto 10
     target: {fileID: 1460634589}
     orthographicSize: 5.3
+    yawOffset: 180
 --- !u!4 &1993156149
 Transform:
   m_ObjectHideFlags: 0
