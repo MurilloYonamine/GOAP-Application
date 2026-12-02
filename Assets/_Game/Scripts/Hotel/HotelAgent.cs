@@ -41,6 +41,9 @@ namespace GOAP.GAME
         private const string AtDirtyRoom = "atDirtyRoom";
         private const string RoomClean = "roomClean";
 
+        private const float NavMeshSampleRadius = 0.85f;
+        private static readonly float[] HousekeeperApproachRadii = { 0.75f, 1.5f };
+
         private NavMeshAgent navigation;
         private HotelRoom cleaningRoom;
         private HotelAction running;
@@ -48,6 +51,7 @@ namespace GOAP.GAME
         private float remaining;
         private float navigationDeadline;
         private float nextPlanTime;
+        private float nextNavigationWarningTime;
         private bool arrived;
         private bool bookingRequested;
         private bool atRoom;
@@ -281,24 +285,26 @@ namespace GOAP.GAME
 
         private void BeginAction(HotelAction action)
         {
-            if (!action.PrePerform() ||
-                !NavMesh.SamplePosition(action.target.transform.position, out NavMeshHit hit, 0.85f, navigation.areaMask))
+            if (!action.PrePerform())
             {
+                ReportNavigationFailure(action, "a ação não tem um destino atribuído");
                 InvalidatePlan();
                 return;
             }
 
-            var path = new NavMeshPath();
-            if (!navigation.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete)
+            if (!TryBuildPath(action.target.transform.position, out Vector3 reachablePosition,
+                    out NavMeshPath path, out string failure))
             {
+                ReportNavigationFailure(action, failure);
                 InvalidatePlan();
                 return;
             }
 
-            destination = hit.position;
+            destination = reachablePosition;
             arrived = IsAtDestination();
             if (!arrived && !navigation.SetPath(path))
             {
+                ReportNavigationFailure(action, "o NavMeshAgent recusou o caminho calculado");
                 InvalidatePlan();
                 return;
             }
@@ -312,6 +318,66 @@ namespace GOAP.GAME
                 navigation.ResetPath();
                 action.OnArrival?.Invoke();
             }
+        }
+
+        private bool TryBuildPath(Vector3 targetPosition, out Vector3 reachablePosition,
+            out NavMeshPath path, out string failure)
+        {
+            path = new NavMeshPath();
+            bool sampledNavMesh = false;
+            if (TryBuildPathCandidate(targetPosition, path, ref sampledNavMesh, out reachablePosition))
+            {
+                failure = null;
+                return true;
+            }
+
+            if (job == Job.Housekeeper)
+            {
+                foreach (float radius in HousekeeperApproachRadii)
+                {
+                    for (int direction = 0; direction < 8; direction++)
+                    {
+                        float angle = direction * Mathf.PI / 4f;
+                        Vector3 offset = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius;
+                        if (!TryBuildPathCandidate(targetPosition + offset, path, ref sampledNavMesh,
+                                out reachablePosition)) continue;
+
+                        failure = null;
+                        return true;
+                    }
+                }
+            }
+
+            reachablePosition = default;
+            failure = sampledNavMesh
+                ? "há NavMesh perto do destino, mas nenhum caminho completo até ele"
+                : "não há NavMesh perto do destino";
+            return false;
+        }
+
+        private bool TryBuildPathCandidate(Vector3 targetPosition, NavMeshPath path, ref bool sampledNavMesh,
+            out Vector3 reachablePosition)
+        {
+            reachablePosition = default;
+            if (!NavMesh.SamplePosition(targetPosition, out NavMeshHit hit, NavMeshSampleRadius,
+                    navigation.areaMask)) return false;
+
+            sampledNavMesh = true;
+            path.ClearCorners();
+            if (!navigation.CalculatePath(hit.position, path) || path.status != NavMeshPathStatus.PathComplete)
+                return false;
+
+            reachablePosition = hit.position;
+            return true;
+        }
+
+        private void ReportNavigationFailure(HotelAction action, string reason)
+        {
+            if (Time.time < nextNavigationWarningTime) return;
+            nextNavigationWarningTime = Time.time + 5f;
+
+            string targetName = action.target != null ? action.target.name : "sem destino";
+            Debug.LogWarning($"{name}: não conseguiu iniciar '{action.actionName}' para '{targetName}': {reason}.", this);
         }
 
         private void TickAction()
